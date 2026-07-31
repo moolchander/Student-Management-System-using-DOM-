@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body onload="initApp()">
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-container"></div>
+  </div>
+
+  <!-- PANEL 1: AUTHENTICATION -->
+  <div id="panel-auth" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h2>🎓 Student Portal</h2>
+        <p>Management & Information System</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="form-login-box">
+        <form onsubmit="handleLoginSubmit(event)">
+          <div class="form-group">
+            <label>Login Type</label>
+            <select id="login-role" onchange="toggleLoginFields()">
+              <option value="student">Student</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label id="login-id-label">Student ID</label>
+            <input type="text" id="login-id" placeholder="e.g. STD1001" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">
+            Sign In
+          </button>
+          <div class="auth-links">
+            <a href="javascript:void(0)" onclick="showAuthSubForm('signup')">Register Student</a>
+            <a href="javascript:void(0)" onclick="showAuthSubForm('reset')">Forgot Password?</a>
+          </div>
+        </form>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="form-signup-box" class="hidden">
+        <form onsubmit="handleStudentSelfSignup(event)">
+          <h3 class="form-title">Student Registration</h3>
+
+          <div class="form-group">
+            <label>Assigned ID</label>
+            <input type="text" id="signup-autoid" readonly class="highlight-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="signup-fullname" placeholder="John Doe" required />
+          </div>
+
+          <div class="form-group">
+            <label>Grade / Class</label>
+            <input type="text" id="signup-grade" placeholder="e.g. Grade 10" required />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date of Birth</label>
+              <input type="date" id="signup-dob" required />
+            </div>
+            <div class="form-group">
+              <label>Gender</label>
+              <select id="signup-gender" required>
+                <option value="" disabled selected>Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="signup-password" placeholder="••••••••" required />
+            </div>
+            <div class="form-group">
+              <label>Confirm Password</label>
+              <input type="password" id="signup-confirmpassword" placeholder="••••••••" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">
+            Create Account
+          </button>
+          <button type="button" class="btn btn-secondary btn-full btn-margin-top" onclick="showAuthSubForm('login')">
+            Back to Login
+          </button>
+        </form>
+      </div>
+
+      <!-- FORGOT PASSWORD FORM -->
+      <div id="form-reset-box" class="hidden">
+        <!-- STEP 1: REQUEST CODE -->
+        <form id="form-reset-step1" onsubmit="handleRequestResetCode(event)">
+          <h3 class="form-title">Reset Password</h3>
+          <div class="form-group">
+            <label>Student ID</label>
+            <input type="text" id="reset-id" placeholder="e.g. STD1001" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">
+            Get Reset Code
+          </button>
+          <button type="button" class="btn btn-secondary btn-full btn-margin-top" onclick="showAuthSubForm('login')">
+            Cancel
+          </button>
+        </form>
+
+        <!-- STEP 2: VERIFY CODE & CHANGE PASSWORD -->
+        <form id="form-reset-step2" class="hidden" onsubmit="handleVerifyAndChangePass(event)">
+          <h3 class="form-title">Enter Verification Code</h3>
+          <div class="form-group">
+            <label>Verification Code</label>
+            <input type="text" id="reset-code" placeholder="Enter 6-digit code" required />
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="reset-new-pass" placeholder="••••••••" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input type="password" id="reset-confirm-pass" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">
+            Save New Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 2: ADMIN DASHBOARD -->
+  <div id="panel-admin" class="dashboard-layout hidden">
+    <div class="sidebar">
+      <div class="sidebar-brand">Admin Portal</div>
+      <div id="nav-admin-students" class="nav-item active" onclick="switchAdminTab('students')">
+        All Students
+      </div>
+      <div id="nav-admin-register" class="nav-item" onclick="switchAdminTab('register')">
+        Register Student
+      </div>
+      <div id="nav-admin-fees" class="nav-item" onclick="switchAdminTab('fees')">
+        Fee Overview
+      </div>
+      <div class="sidebar-footer">
+        <div class="nav-item nav-logout" onclick="handleLogout()">Logout</div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- ADMIN: STUDENTS DIRECTORY -->
+      <div id="admin-tab-students" class="content-card">
+        <div class="table-header-bar">
+          <h2>Student Directory</h2>
+          <div class="table-actions">
+            <input type="text" id="admin-search-input" placeholder="Search by name or ID..."
+              oninput="handleSearchInput(this.value)" />
+            <select id="admin-sort-select" onchange="handleSortChange(this.value)">
+              <option value="id">Sort by ID</option>
+              <option value="fullName">Sort by Name</option>
+              <option value="grade">Sort by Grade</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Grade</th>
+                <th>Fee ($)</th>
+                <th>Status</th>
+                <th>Registered</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-students-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN: REGISTER NEW STUDENT -->
+      <div id="admin-tab-register" class="content-card hidden">
+        <h2 class="card-heading">Register New Student</h2>
+        <form onsubmit="handleAdminRegisterSubmit(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Student ID (Auto)</label>
+              <input type="text" id="admin-reg-autoid" readonly class="highlight-input" />
+            </div>
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="admin-reg-fullname" placeholder="John Doe" required />
+            </div>
+            <div class="form-group">
+              <label>Grade / Class</label>
+              <input type="text" id="admin-reg-grade" placeholder="e.g. Grade 10" required />
+            </div>
+            <div class="form-group">
+              <label>Date of Birth</label>
+              <input type="date" id="admin-reg-dob" required />
+            </div>
+            <div class="form-group">
+              <label>Gender</label>
+              <select id="admin-reg-gender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Joining Date</label>
+              <input type="date" id="admin-reg-joindate" required />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="admin-reg-password" placeholder="••••••••" required />
+            </div>
+            <div class="form-group">
+              <label>Confirm Password</label>
+              <input type="password" id="admin-reg-confirmpassword" placeholder="••••••••" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </form>
+      </div>
+
+      <!-- ADMIN: FEE OVERVIEW -->
+      <div id="admin-tab-fees" class="content-card hidden">
+        <h2 class="card-heading">
+          Fee Summary (<span id="admin-fee-month"></span>)
+        </h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">TOTAL STUDENTS</div>
+            <div id="stat-total" class="stat-value">0</div>
+          </div>
+          <div class="stat-card stat-success">
+            <div class="stat-label">PAID FEES</div>
+            <div id="stat-paid" class="stat-value">0</div>
+          </div>
+          <div class="stat-card stat-warning">
+            <div class="stat-label">PENDING FEES</div>
+            <div id="stat-pending" class="stat-value">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 3: STUDENT DASHBOARD -->
+  <div id="panel-student" class="dashboard-layout hidden">
+    <div class="sidebar">
+      <div class="sidebar-brand">Student Dashboard</div>
+      <div id="nav-student-profile" class="nav-item active" onclick="switchStudentTab('profile')">
+        My Profile
+      </div>
+      <div id="nav-student-myfees" class="nav-item" onclick="switchStudentTab('myfees')">
+        My Fee Status
+      </div>
+      <div id="nav-student-changepass" class="nav-item" onclick="switchStudentTab('changepass')">
+        Change Password
+      </div>
+      <div class="sidebar-footer">
+        <div class="nav-item nav-logout" onclick="handleLogout()">Logout</div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- STUDENT PROFILE -->
+      <div id="student-tab-profile" class="content-card">
+        <h2 class="card-heading">Student Information</h2>
+        <div class="profile-grid">
+          <div class="profile-item">
+            <label>Student ID</label>
+            <p id="sp-id">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Full Name</label>
+            <p id="sp-fullname">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Grade / Class</label>
+            <p id="sp-grade">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Date of Birth</label>
+            <p id="sp-dob">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Gender</label>
+            <p id="sp-gender">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Join Date</label>
+            <p id="sp-joindate">-</p>
+          </div>
+          <div class="profile-item">
+            <label>Registration Date</label>
+            <p id="sp-regdate">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STUDENT FEE HISTORY -->
+      <div id="student-tab-myfees" class="content-card hidden">
+        <h2 class="card-heading">Fee Status History</h2>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Amount ($)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="student-fee-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STUDENT CHANGE PASSWORD -->
+      <div id="student-tab-changepass" class="content-card hidden">
+        <h2 class="card-heading">Change Password</h2>
+        <form onsubmit="handleChangePasswordSubmit(event)">
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" id="spass-current" placeholder="••••••••" required />
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="spass-new" placeholder="••••••••" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="spass-confirm" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            Update Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+
+</html>
